@@ -1,0 +1,8 @@
+## No board package exists for the 7" board: the RGB panel, GT911 touch and
+## CH422G expander are set up in board.cpp / display.cpp.
+dependencies:
+  idf: ">=5.5,<6.1"
+  lvgl/lvgl: "^9.2"
+  espressif/esp_lvgl_port: "^2.6"
+  espressif/esp_lcd_touch_gt911: "^1.1"
+  espressif/esp_websocket_client: "^1.8.0"

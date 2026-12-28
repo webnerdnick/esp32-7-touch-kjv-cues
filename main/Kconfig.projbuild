@@ -1,0 +1,54 @@
+menu "KJV Cues"
+
+    choice KJV_MIC_SOURCE
+        prompt "Microphone"
+        default KJV_MIC_REMOTE
+        help
+            The 7" board has no microphone of its own.
+
+        config KJV_MIC_REMOTE
+            bool "AMOLED KJV Cues board over ESP-NOW"
+            help
+                An ESP32-S3-Touch-AMOLED-1.8 or -2.06 running KJV Cues does
+                the listening and Soniox transcription, and sends the text
+                here. Both boards must be on the same Wi-Fi network. No
+                Soniox key is needed on this board.
+        config KJV_MIC_I2S
+            bool "INMP441 I2S microphone wired to this board"
+            help
+                Soniox runs on this board. Wire the mic to the UART2 header
+                (GPIO43/44, UART switch on UART2) and the Sensor AD header
+                (GPIO6). See README.md.
+    endchoice
+
+    if KJV_MIC_I2S
+        config KJV_MIC_BCLK_GPIO
+            int "Microphone SCK (bit clock) GPIO"
+            default 43
+        config KJV_MIC_WS_GPIO
+            int "Microphone WS (word select) GPIO"
+            default 44
+        config KJV_MIC_DATA_GPIO
+            int "Microphone SD (data) GPIO"
+            default 6
+        config KJV_MIC_RIGHT
+            bool "Microphone L/R pin tied high (right channel)"
+            default n
+            help
+                Leave off when the INMP441's L/R pin is tied to GND (left).
+        config KJV_MIC_GAIN_SHIFT
+            int "Microphone gain (bits; each one is +6 dB)"
+            range 0 8
+            default 3
+    endif
+
+    config KJV_DEBUG_CONSOLE
+        bool "Debug console: screenshots, taps and text over serial"
+        default y
+        help
+            "shot", "tap <x> <y>" and "say <text>" on UART0; see
+            debug_shot.h and tools/screenshot.py. Needs UART0, so not with
+            the INMP441 on GPIO43/44.
+        depends on !KJV_MIC_I2S
+
+endmenu

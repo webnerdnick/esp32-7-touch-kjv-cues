@@ -1,0 +1,78 @@
+# Waveshare ESP32-S3-Touch-LCD-7 (ESP32-S3 N16R8: 16MB flash, 8MB octal PSRAM)
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# PSRAM (R8 = octal). The RGB panel scans its frame buffers out of PSRAM
+# continuously, so it runs at the full 80 MHz.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+# Every plain malloc/new prefers PSRAM; internal RAM is kept for Wi-Fi, TLS
+# DMA buffers, task stacks and the RGB bounce buffers.
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# RGB panel: NOT CONFIG_LCD_RGB_ISR_IRAM_SAFE. Its bounce-buffer interrupt
+# copies from the frame buffers in PSRAM, which sit behind the cache that a
+# flash write (settings, Wi-Fi calibration, OTA) suspends: "Cache disabled
+# but cached memory region accessed". Instead the panel pauses during the
+# write and restarts cleanly at the next vsync.
+CONFIG_LCD_RGB_RESTART_IN_VSYNC=y
+
+# CPU / RTOS
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# Console: UART0 goes to the UART1 USB-C port (CH343) when the UART switch is
+# on UART1. With the mic on the UART2 header (switch on UART2) those pins carry
+# the I2S clocks instead, so logs also go to the native USB-C port.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+
+# TLS buffers in PSRAM (Soniox wss:// connection)
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+
+# Larger TCP buffers so audio queued during a weak-signal stall drains quickly.
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
+CONFIG_LWIP_TCP_WND_DEFAULT=32768
+
+# LVGL
+CONFIG_LV_COLOR_DEPTH_16=y
+# LVGL objects go through malloc, so into PSRAM: a long chapter makes hundreds.
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_16=y
+CONFIG_LV_FONT_MONTSERRAT_18=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_22=y
+CONFIG_LV_FONT_MONTSERRAT_24=y
+CONFIG_LV_FONT_MONTSERRAT_26=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_32=y
+CONFIG_LV_FONT_MONTSERRAT_40=y
+CONFIG_LV_FONT_MONTSERRAT_48=y
+CONFIG_LV_USE_QRCODE=y
+CONFIG_LV_DEF_REFR_PERIOD=15
+
+# C++
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# microSD transcripts: long file names ("2026-12-13.txt")
+CONFIG_FATFS_LFN_HEAP=y
+
+# Over-the-air updates: a new version that doesn't call ota_mark_good()
+# (crash, hang) is rolled back at the next reset.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_LV_USE_SNAPSHOT=y

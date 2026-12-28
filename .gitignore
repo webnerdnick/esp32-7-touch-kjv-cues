@@ -1,0 +1,10 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+main/secrets.h
+build_host/
+data/*.bin
+*.SQLite3
+*.twm
+*:Zone.Identifier
