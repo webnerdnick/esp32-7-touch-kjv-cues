@@ -88,6 +88,20 @@ Keys:
 
 A microSD card is optional. It holds the commentary and enables **Save transcripts** (one file a day under `/kjv`).
 
+## Updates over Wi-Fi
+
+Settings → **Firmware** checks the latest GitHub release of this repo
+(`manifest-7.json`) and installs it. To publish one, push a version tag; the
+release workflow builds the firmware and attaches it with the manifest:
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The version shown on the device comes from `git describe`, so build from a
+clean tagged checkout for a release. An update only replaces the app; the
+Bible partition and the microSD card are untouched.
+
 ## Debug console
 
 With the remote-mic build, UART0 (the USB-serial port) accepts these commands:
