@@ -49,10 +49,10 @@ The Commentary tab says so when a chapter has nothing. Some chapter titles in th
 
 ## Microphone
 
-The board has no microphone. There are two builds (`idf.py menuconfig` → *KJV Cues* → *Microphone*):
+The board has no microphone of its own. Settings → **Wired mic** chooses between two (the board restarts to switch):
 
-- **Remote mic board** (the default). A KJV Cues AMOLED board (1.8" or 2.06") does the listening and speech-to-text, and sends the transcript and found segments to this display. On the AMOLED, open **Settings → Send to 7" display**. It pairs with the first display it hears. Listen/Stop on the 7" controls the AMOLED.
-- **I2S mic** (INMP441) wired to this board. Soniox then runs here.
+- **Remote mic board** (off, the default). A KJV Cues AMOLED board (1.8" or 2.06") does the listening and speech-to-text, and sends the transcript and found segments to this display. On the AMOLED, open **Settings → Send to 7" display**. It pairs with the first display it hears. Listen/Stop on the 7" controls the AMOLED.
+- **Wired mic** (on): an INMP441 wired to this board. Soniox runs here, so it needs a Soniox key (Phone setup).
 
 | INMP441 | 7" board |
 |---|---|
@@ -63,7 +63,7 @@ The board has no microphone. There are two builds (`idf.py menuconfig` → *KJV 
 | WS | GPIO44 (H3 header RXD) |
 | SD | GPIO6 (Sensor AD header) |
 
-GPIO43/44 reach the H3 header only with **SW1 on UART2**, which disconnects the USB-serial port. Flash with SW1 on UART1, then move it. The I2S build also drops the debug console, because that console uses those pins.
+GPIO43/44 reach the H3 header only with **SW1 on UART2**, which disconnects the UART USB-C port (CH343). The native **USB** port still works for flashing and logs then (it shows up as an Espressif USB JTAG/serial device), and updates come over Wi-Fi. With the wired mic chosen, the debug console isn't started, because it uses those pins. The mic's pins and gain are in `idf.py menuconfig` → *KJV Cues*.
 
 ### How the boards find each other
 
@@ -83,7 +83,7 @@ If esptool can't connect, hold **BOOT**, tap **RESET**, release BOOT, and retry.
 
 Keys:
 
-- **Soniox** is needed only for the I2S build. With a remote mic, the AMOLED does the speech-to-text.
+- **Soniox** is needed only with the wired mic. With a remote mic board, the AMOLED does the speech-to-text.
 - **Anthropic** is optional, and gives meaning-based picks from Claude.
 
 A microSD card is optional. It holds the commentary and enables **Save transcripts** (one file a day under `/kjv`).

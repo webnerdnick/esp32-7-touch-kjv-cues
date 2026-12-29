@@ -1,8 +1,8 @@
 // KJV Cues on the Waveshare ESP32-S3-Touch-LCD-7 (800x480, landscape).
 //
-// Speech -> text comes either from an AMOLED KJV Cues board over ESP-NOW
-// (CONFIG_KJV_MIC_REMOTE, the default) or from an INMP441 wired to this
-// board plus Soniox (CONFIG_KJV_MIC_I2S). Either way each committed sentence
+// Speech -> text comes either from an AMOLED KJV Cues board over ESP-NOW/UDP
+// (the default) or from an INMP441 wired to this board plus Soniox
+// (Settings > Wired mic, read at boot). Either way each committed sentence
 // goes to the suggestion engine, and verses open in the chapter reader.
 //
 // With no Wi-Fi saved (or after "Phone setup" with no working network), it
@@ -36,12 +36,9 @@
 #if CONFIG_KJV_DEBUG_CONSOLE
 #include "debug_shot.h"
 #endif
-#if CONFIG_KJV_MIC_REMOTE
-#include "remote_mic.h"
-#else
 #include "audio.h"
+#include "remote_mic.h"
 #include "soniox.h"
-#endif
 
 static const char *TAG = "kjv";
 
@@ -154,42 +151,42 @@ extern "C" void app_main(void)
     finish_display(ui_live_build);
     transcript_start();
 #if CONFIG_KJV_DEBUG_CONSOLE
-    debug_shot_start(on_segment);
+    // UART0 is GPIO43/44, which the wired mic takes over.
+    if (!settings_wired_mic()) debug_shot_start(on_segment);
 #endif
+    const bool wired = settings_wired_mic();
     ESP_LOGI(TAG, "%s started; last reset: %s", ota_running_version(), reset_reason_text());
 
-#if CONFIG_KJV_MIC_I2S
-    audio_start(soniox_send_pcm);
-#endif
+    if (wired) audio_start(soniox_send_pcm);
 
-    // No saved network for a minute: restart into setup, which keeps
-    // looking for the saved ones and comes back when one works.
+    // No saved network left (all forgotten) for a minute: restart into
+    // setup. With saved networks it keeps retrying them instead, since a
+    // busy access point can refuse a few attempts in a row.
     wifi_start(60 * 1000, [] {
         settings_request_setup();
         esp_restart();
     });
 
-#if CONFIG_KJV_MIC_REMOTE
-    remote_mic_start(on_segment);
-    while (!wifi_wait_connected(30000)) {
-        ESP_LOGW(TAG, "still waiting for Wi-Fi");
-    }
-    ota_mark_good();
-    clock_start();
-#else
-    if (settings.soniox_key.empty()) {
+    if (!wired) {
+        remote_mic_start(on_segment);
+        while (!wifi_wait_connected(30000)) {
+            ESP_LOGW(TAG, "still waiting for Wi-Fi");
+        }
+        ota_mark_good();
+        clock_start();
+    } else if (settings.soniox_key.empty()) {
         live_set_stt(SttState::Off, "No Soniox key: add it in Settings > Phone setup");
         ota_mark_good();
         return;
+    } else {
+        while (!wifi_wait_connected(30000)) {
+            ESP_LOGW(TAG, "still waiting for Wi-Fi");
+        }
+        ota_mark_good();  // screen up and Wi-Fi joined: this version works
+        clock_start();
+        soniox_set_silence_pause(settings_silence_pause());
+        soniox_start(settings.soniox_key, on_segment);
     }
-    while (!wifi_wait_connected(30000)) {
-        ESP_LOGW(TAG, "still waiting for Wi-Fi");
-    }
-    ota_mark_good();  // screen up and Wi-Fi joined: this version works
-    clock_start();
-    soniox_set_silence_pause(settings_silence_pause());
-    soniox_start(settings.soniox_key, on_segment);
-#endif
 
     ESP_LOGI(TAG, "free internal: %u KB, free psram: %u KB",
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),

@@ -374,3 +374,27 @@ void settings_set_tz(const std::string &posix, const std::string &name)
     nvs_close(h);
     ESP_LOGI(TAG, "time zone %s (%s)", name.c_str(), posix.c_str());
 }
+
+bool settings_wired_mic()
+{
+    static const bool wired = [] {
+        nvs_handle_t h;
+        uint8_t on = 0;
+        if (nvs_open("prefs", NVS_READONLY, &h) == ESP_OK) {
+            nvs_get_u8(h, "wired_mic", &on);
+            nvs_close(h);
+        }
+        return on != 0;
+    }();
+    return wired;
+}
+
+void settings_set_wired_mic(bool on)
+{
+    nvs_handle_t h;
+    if (nvs_open("prefs", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u8(h, "wired_mic", on ? 1 : 0);
+    nvs_commit(h);
+    nvs_close(h);
+    ESP_LOGI(TAG, "microphone: %s (after restart)", on ? "wired INMP441" : "AMOLED board");
+}

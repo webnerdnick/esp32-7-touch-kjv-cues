@@ -518,12 +518,10 @@ esp_err_t save_post(httpd_req_t *req)
     if (!next.wifi_password.empty() && (next.wifi_password.size() < 8 || next.wifi_password.size() > 63)) {
         return send_json(req, "{\"message\":\"Wi-Fi passwords are 8 to 63 characters.\"}", "400 Bad Request");
     }
-#if CONFIG_KJV_MIC_I2S
     // With a remote mic board, Soniox runs there: no key needed here.
-    if (next.soniox_key.empty()) {
+    if (settings_wired_mic() && next.soniox_key.empty()) {
         return send_json(req, "{\"message\":\"Paste your Soniox API key.\"}", "400 Bad Request");
     }
-#endif
 
     take_tz(body);
     if (mode == PortalMode::Setup && g_rejoining) {

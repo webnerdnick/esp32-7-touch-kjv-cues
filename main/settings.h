@@ -56,6 +56,12 @@ void settings_set_claude(bool on);
 bool settings_silence_pause();
 void settings_set_silence_pause(bool on);
 
+// Microphone: an INMP441 wired to this board (Soniox runs here), or an
+// AMOLED KJV Cues board over the link (the default). Read once at boot, so a
+// change takes effect after a restart.
+bool settings_wired_mic();
+void settings_set_wired_mic(bool on);
+
 // Save transcripts to the microSD card (off until switched on).
 bool settings_transcripts();
 void settings_set_transcripts(bool on);

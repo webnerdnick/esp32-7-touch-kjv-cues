@@ -13,11 +13,8 @@
 #include "transcript.h"
 #include "ui_theme.h"
 #include "wifi.h"
-#if CONFIG_KJV_MIC_REMOTE
 #include "remote_mic.h"
-#else
 #include "soniox.h"
-#endif
 
 namespace {
 
@@ -178,13 +175,18 @@ bool checked(lv_event_t *e)
 void on_sleep_switch(lv_event_t *e) { screen_sleep_set_enabled(checked(e)); }
 void on_transcript_switch(lv_event_t *e) { transcript_set_enabled(checked(e)); }
 void on_claude_switch(lv_event_t *e) { suggest_set_claude(checked(e)); }
-#if CONFIG_KJV_MIC_I2S
 void on_silence_switch(lv_event_t *e)
 {
     soniox_set_silence_pause(checked(e));
     settings_set_silence_pause(checked(e));
 }
-#endif
+
+// The microphone is chosen at boot: save and restart.
+void on_wired_mic_switch(lv_event_t *e)
+{
+    settings_set_wired_mic(checked(e));
+    esp_restart();
+}
 
 void info_refresh()
 {
@@ -193,13 +195,13 @@ void info_refresh()
     const size_t saved = settings_networks().size();
     std::string wifi = joined.empty() ? "not connected" : joined + "  " + wifi_ip();
     std::string mic;
-#if CONFIG_KJV_MIC_REMOTE
-    mic = remote_mic_name();
-    if (mic.empty()) mic = "not found";
-    mic = "Mic board:  " + mic;
-#else
-    mic = "Soniox key:  " + settings_key_hint(s.soniox_key);
-#endif
+    if (settings_wired_mic()) {
+        mic = "Soniox key:  " + (s.soniox_key.empty() ? std::string("none") : settings_key_hint(s.soniox_key));
+    } else {
+        mic = remote_mic_name();
+        if (mic.empty()) mic = "not found";
+        mic = "Mic board:  " + mic;
+    }
     lv_label_set_text_fmt(g_set.info, "Wi-Fi:  %s  (%u saved)\n%s\nAnthropic key:  %s\nVersion:  %s", wifi.c_str(),
                           (unsigned)saved, mic.c_str(),
                           s.anthropic_key.empty() ? "none" : settings_key_hint(s.anthropic_key).c_str(),
@@ -375,11 +377,14 @@ void ui_settings_open()
 
     // Right column: switches.
     lv_obj_t *right = column(g_set.menu, kColW + kMargin);
+    switch_row(right, "Wired mic", settings_wired_mic() ? "INMP441 here; off: AMOLED board"
+                                                        : "Off: AMOLED board; restarts",
+               settings_wired_mic(), on_wired_mic_switch);
+    if (settings_wired_mic()) {
+        switch_row(right, "Pause on silence", "Disconnect Soniox after 15 s quiet", soniox_silence_pause(),
+                   on_silence_switch);
+    }
     switch_row(right, "Screen sleep", "Backlight off after 3 min idle", screen_sleep_enabled(), on_sleep_switch);
-#if CONFIG_KJV_MIC_I2S
-    switch_row(right, "Pause on silence", "Disconnect Soniox after 15 s quiet", soniox_silence_pause(),
-               on_silence_switch);
-#endif
     const ClaudeState claude = suggest_claude_state();
     const char *claude_hint = claude == ClaudeState::NoKey         ? "Needs an Anthropic key"
                               : claude == ClaudeState::KeyRejected ? "Key rejected: check it"

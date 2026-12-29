@@ -12,11 +12,9 @@
 #include "ui_reader.h"
 #include "ui_settings.h"
 #include "ui_theme.h"
-#if CONFIG_KJV_MIC_REMOTE
 #include "remote_mic.h"
-#else
+#include "settings.h"
 #include "soniox.h"
-#endif
 
 namespace {
 
@@ -64,20 +62,16 @@ uint32_t stt_color(SttState s)
 
 bool mic_available()
 {
-#if CONFIG_KJV_MIC_REMOTE
-    return remote_mic_present();
-#else
-    return true;
-#endif
+    return settings_wired_mic() || remote_mic_present();
 }
 
 void set_listening(bool on)
 {
-#if CONFIG_KJV_MIC_REMOTE
-    remote_mic_set_listening(on);
-#else
-    soniox_set_listening(on);
-#endif
+    if (settings_wired_mic()) {
+        soniox_set_listening(on);
+    } else {
+        remote_mic_set_listening(on);
+    }
 }
 
 void open_suggestion(const ShownSuggestion &s)
@@ -181,10 +175,10 @@ void refresh(lv_timer_t *)
 
     // Status line.
     std::string status = s.detail;
-#if CONFIG_KJV_MIC_REMOTE
-    const std::string name = remote_mic_name();
-    if (!name.empty()) status = name + "  " LV_SYMBOL_BULLET "  " + status;
-#endif
+    if (!settings_wired_mic()) {
+        const std::string name = remote_mic_name();
+        if (!name.empty()) status = name + "  " LV_SYMBOL_BULLET "  " + status;
+    }
     if (s.net != NetState::Connected) status = std::string(LV_SYMBOL_WARNING " Wi-Fi  ") + status;
     lv_label_set_text(g_status, status.c_str());
     lv_obj_set_style_bg_color(g_status_dot, lv_color_hex(stt_color(s.stt)), 0);
@@ -337,15 +331,11 @@ void ui_live_build()
     build_top(scr);
     build_list(scr);
     ui_reader_create(scr, bible_open(), kReaderX, kMidY, kReaderW, kMidH);
-    ui_reader_show_empty(
-#if CONFIG_KJV_MIC_REMOTE
-        "When a verse comes up, its whole chapter opens here with the verse highlighted.\n\n"
-        "Turn on the AMOLED KJV Cues board on the same Wi-Fi, then tap Listen."
-#else
-        "When a verse comes up, its whole chapter opens here with the verse highlighted.\n\n"
-        "Tap Listen to start."
-#endif
-    );
+    ui_reader_show_empty(settings_wired_mic()
+                             ? "When a verse comes up, its whole chapter opens here with the verse highlighted.\n\n"
+                               "Tap Listen to start."
+                             : "When a verse comes up, its whole chapter opens here with the verse highlighted.\n\n"
+                               "Turn on the AMOLED KJV Cues board on the same Wi-Fi, then tap Listen.");
     build_bottom(scr);
 
     g_suggestions = {};

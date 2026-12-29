@@ -163,9 +163,12 @@ void join_task(void *)
         }
         if (joined) continue;
         if (list.empty()) live_set_net(NetState::Connecting, "No saved Wi-Fi networks");
-        if (!gave_up && g_on_give_up && esp_timer_get_time() - offline_since >= (int64_t)g_give_up_ms * 1000) {
+        // Give up only with nothing saved: a saved network that refuses a
+        // few attempts (busy mesh access point) is retried for as long as it takes.
+        if (!gave_up && g_on_give_up && list.empty() &&
+            esp_timer_get_time() - offline_since >= (int64_t)g_give_up_ms * 1000) {
             gave_up = true;
-            ESP_LOGW(TAG, "no saved network joined for %u s", (unsigned)(g_give_up_ms / 1000));
+            ESP_LOGW(TAG, "no saved networks for %u s", (unsigned)(g_give_up_ms / 1000));
             g_on_give_up();
         }
         vTaskDelay(pdMS_TO_TICKS(5000));

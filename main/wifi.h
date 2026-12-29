@@ -7,9 +7,9 @@
 #include "settings.h"
 
 // Normal use: join the strongest saved network (settings_networks) in
-// range, and again whenever the connection drops. If none can be joined for
-// give_up_after_ms, on_give_up runs once (in the Wi-Fi task). Status goes
-// to live state.
+// range, and again whenever the connection drops, retrying for as long as
+// it takes. If no network is saved for give_up_after_ms, on_give_up runs
+// once (in the Wi-Fi task). Status goes to live state.
 void wifi_start(uint32_t give_up_after_ms, void (*on_give_up)());
 std::string wifi_ssid();  // network joined, "" when not connected
 
